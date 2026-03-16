@@ -1,0 +1,124 @@
+<div class="screen-share-container">
+  <header class="header">
+    <h1>Screen Share App</h1>
+    @let connected = (isConnected$ | async) ?? false;
+    <div class="connection-status" [class.connected]="connected">
+      {{ connected ? 'Connected' : 'Disconnected' }}
+    </div>
+  </header>
+
+  <div class="main-content">
+    <!-- Session Controls -->
+  @let sessionId = (currentSessionId$ | async) ?? '';
+  @if (!sessionId) {
+    <div class="session-controls">
+      <div class="control-group">
+        <h2>Create New Session</h2>
+        <div class="input-group">
+          <input type="text"
+                 [(ngModel)]="userId"
+                 placeholder="Your User ID"
+                 class="input-field">
+    @let busy = (isLoading$ | async) ?? false;
+    <button (click)="createSession()"
+      [disabled]="!userId.trim() || busy"
+                  class="btn btn-primary">
+            Create Session
+          </button>
+        </div>
+      </div>
+      <div class="control-group">
+        <h2>Join Existing Session</h2>
+        <div class="input-group">
+          <input type="text" [(ngModel)]="joinSessionId" placeholder="Session ID" class="input-field">
+          <input type="text" [(ngModel)]="joinUserId" placeholder="Your User ID" class="input-field">
+          <button (click)="joinSession()" [disabled]="!joinSessionId.trim() || !joinUserId.trim() || busy" class="btn btn-secondary">
+            Join Session
+          </button>
+        </div>
+      </div>
+    </div>
+    }
+    <!-- Active Session -->
+  @if (sessionId) {
+    <div class="active-session">
+      <div class="session-info">
+  <h2>Session ID: {{ sessionId }}</h2>
+        <p>User: {{ userId }}</p>
+        @let rStream = (remoteStream$ | async);
+        <p class="participants">Participants: {{ 1 + (rStream ? 1 : 0) }}</p>
+        <button (click)="leaveSession()" class="btn btn-danger">Leave Session</button>
+      </div>
+
+      <!-- Screen Share Controls -->
+      <div class="share-controls">
+      @let sharing = (isSharing$ | async) ?? false;
+      <button (click)="startScreenShare()"
+        [disabled]="sharing || ((isLoading$ | async) ?? false)"
+                class="btn btn-primary">
+          Start Screen Share
+        </button>
+        <button (click)="stopScreenShare()"
+        [disabled]="!sharing || ((isLoading$ | async) ?? false)"
+                class="btn btn-warning">
+          Stop Screen Share
+        </button>
+      </div>
+
+      <!-- Video Streams: keep mounted and toggle visibility to avoid timing issues -->
+      <div class="video-container">
+        @let lStream = (localStream$ | async);
+        @let rStream2 = (remoteStream$ | async);
+
+        <!-- Local Stream (Your Screen) -->
+        <div class="video-section" [class.hidden]="!lStream">
+          <h3>Your Screen</h3>
+          <video #localVideo
+                   [srcObject]="lStream || null"
+                   autoplay
+                   playsinline
+                   muted
+                   class="video-element local-video">
+            </video>
+        </div>
+
+        <!-- Remote Stream (Other's Screen) -->
+        <div class="video-section" [class.hidden]="!rStream2">
+          <h3>Remote Screen</h3>
+          <video #remoteVideo
+                 [srcObject]="rStream2 || null"
+                 autoplay
+                 playsinline
+                 muted
+                 class="video-element remote-video">
+          </video>
+        </div>
+      </div>
+
+  <!-- Removed inline loading block; use global overlay below -->
+   @if (isLoading$ | async) {
+      <div class="loading-indicator">
+        <div class="spinner"></div>
+    <p>{{ loadingMessage$ | async }}</p>
+      </div>
+      }
+    </div>
+    }
+  <!-- Global Loading Overlay -->
+  @let busyGlobal = (isLoading$ | async) ?? false;
+  @if (busyGlobal && !sessionId) {
+    <div class="overlay">
+      <div class="overlay-content">
+        <div class="spinner"></div>
+        <p>{{ loadingMessage$ | async }}</p>
+      </div>
+    </div>
+  }
+
+  <!-- Error Messages -->
+  @if (errorMessage$ | async; as err) {
+  <div class="error-message">
+    {{ err }}
+    <button (click)="clearError()" class="btn-close">×</button>
+  </div>
+  }
